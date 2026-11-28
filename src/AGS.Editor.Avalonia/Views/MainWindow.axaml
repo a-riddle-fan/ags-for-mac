@@ -18,6 +18,11 @@
           <NativeMenu>
             <NativeMenuItem Header="New Game from Template…" Command="{Binding NewGameFromTemplateCommand}" Gesture="Meta+Shift+N" />
             <NativeMenuItem Header="Open Project…" Command="{Binding OpenProjectCommand}" Gesture="Meta+O" />
+            <NativeMenuItem Header="Open Recent">
+              <NativeMenuItem.Menu>
+                <NativeMenu />
+              </NativeMenuItem.Menu>
+            </NativeMenuItem>
             <NativeMenuItem Header="Save" Command="{Binding SaveCommand}" Gesture="Meta+S" />
             <NativeMenuItemSeparator />
             <NativeMenuItem Header="Make Template from This Game…" Command="{Binding MakeTemplateCommand}" />

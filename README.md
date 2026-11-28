@@ -67,6 +67,7 @@ Die meisten Funktionen des Windows-Editors sind vorhanden:
 - Sprite-Verwaltung inklusive Import, Sprite-Sheets, Export und Zuschneiden
 - Bauen, Starten und Debuggen (Breakpoints, Einzelschritte), Ausgabe als macOS-App
 - Andockbare Fenster, Mac-Aussehen oder klassische Ansicht, hell und dunkel (Einstellungen mit ⌘,)
+- Zuletzt geöffnete Projekte unter File → Open Recent; die Liste lässt sich dort auch löschen.
 
 Das Debuggen nutzt eine Engine-Erweiterung, die bei AGS noch geprüft wird
 ([adventuregamestudio/ags#3199](https://github.com/adventuregamestudio/ags/pull/3199)). Offen sind unter anderem die
@@ -165,6 +166,7 @@ Most features of the Windows editor are there:
 - Sprite manager with import, sprite sheets, export and cropping
 - Build, run and debug (breakpoints, stepping), packaging as a macOS app
 - Dockable panels, Mac look or classic look, light and dark (settings with ⌘,)
+- Reopen recent projects via File → Open Recent, or clear the list from that menu.
 
 Debugging uses an engine extension that is still under review at AGS
 ([adventuregamestudio/ags#3199](https://github.com/adventuregamestudio/ags/pull/3199)). Still open are, among other
