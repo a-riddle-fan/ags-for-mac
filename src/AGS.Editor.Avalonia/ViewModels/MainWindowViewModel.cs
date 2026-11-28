@@ -20,6 +20,7 @@ namespace AGS.Editor.Avalonia.ViewModels
 {
     public partial class MainWindowViewModel : ObservableObject
     {
+        private const int MaxRecentProjects = 10;
         private readonly StringBuilder _output = new StringBuilder();
         private readonly AvaloniaEditorHost _host;
         private string _lastBuiltGame;
@@ -29,6 +30,10 @@ namespace AGS.Editor.Avalonia.ViewModels
         public MainWindowViewModel()
         {
             _host = new AvaloniaEditorHost(AppendOutput);
+            foreach (string path in (EditorSettings.Current.RecentProjects ?? new List<string>())
+                .Where(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p))
+                .Distinct(StringComparer.Ordinal).Take(MaxRecentProjects))
+                RecentProjects.Add(path);
             PropertyGrid = new PropertyGridViewModel(message => AppendOutput($"[Error] {message}"));
             PropertyGrid.PropertyChangedByUser += (name, oldValue) =>
             {
@@ -72,6 +77,8 @@ namespace AGS.Editor.Avalonia.ViewModels
         public string Title => Project == null ? "AGS Editor" : $"{Project.Game.Settings.GameName}{(IsModified ? " •" : "")} — AGS Editor";
 
         public ObservableCollection<ProjectTreeNode> TreeRoots { get; } = new ObservableCollection<ProjectTreeNode>();
+
+        public ObservableCollection<string> RecentProjects { get; } = new ObservableCollection<string>();
 
         public ObservableCollection<DocumentViewModel> Documents { get; } = new ObservableCollection<DocumentViewModel>();
 
@@ -141,6 +148,7 @@ namespace AGS.Editor.Avalonia.ViewModels
         {
             try
             {
+                gameFile = Path.GetFullPath(gameFile);
                 Stopwatch watch = Stopwatch.StartNew();
                 CloseProject();
                 GameProject project = GameProject.Load(gameFile, _host);
@@ -160,6 +168,11 @@ namespace AGS.Editor.Avalonia.ViewModels
                 StartScriptWatcher(project.Directory);
                 AppendOutput($"Opened {gameFile} in {watch.ElapsedMilliseconds} ms");
                 StatusText = $"{game.Settings.GameName} — {project.Directory}";
+                RecentProjects.Remove(gameFile);
+                RecentProjects.Insert(0, gameFile);
+                while (RecentProjects.Count > MaxRecentProjects)
+                    RecentProjects.RemoveAt(RecentProjects.Count - 1);
+                SaveRecentProjects();
             }
             catch (Exception ex)
             {
@@ -176,6 +189,32 @@ namespace AGS.Editor.Avalonia.ViewModels
             if (IsModified && Confirm != null && !Confirm("Open game", "The open game has unsaved changes that will be lost. Continue?"))
                 return;
             OpenProject(gameFile);
+        }
+
+        [RelayCommand]
+        private void OpenRecentProject(string gameFile)
+        {
+            if (!File.Exists(gameFile))
+            {
+                AppendOutput($"[Error] Could not open {gameFile}: file not found.");
+                StatusText = "Opening the project failed";
+                return;
+            }
+            OpenProjectFromFinder(gameFile);
+        }
+
+        [RelayCommand]
+        private void ClearRecentProjects()
+        {
+            RecentProjects.Clear();
+            SaveRecentProjects();
+        }
+
+        private void SaveRecentProjects()
+        {
+            EditorSettings.Current.RecentProjects = RecentProjects.ToList();
+            if (!EditorSettings.Current.TrySave(out string error))
+                AppendOutput($"[Warning] Could not save recent projects: {error}");
         }
 
         [RelayCommand]

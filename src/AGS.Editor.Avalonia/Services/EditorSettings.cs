@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -22,6 +23,8 @@ namespace AGS.Editor.Avalonia.Services
 
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public EditorThemeMode Theme { get; set; } = EditorThemeMode.System;
+
+        public List<string> RecentProjects { get; set; } = new List<string>();
 
         /// <summary>Where the settings are kept (tests point it elsewhere).</summary>
         public static string SettingsFile { get; set; } = Path.Combine(
@@ -55,13 +58,23 @@ namespace AGS.Editor.Avalonia.Services
 
         public void Save()
         {
+            TrySave(out _);
+        }
+
+        public bool TrySave(out string error)
+        {
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile));
                 File.WriteAllText(SettingsFile, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                error = null;
+                return true;
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                error = ex.Message;
+                return false;
+            }
         }
 
         /// <summary>Makes these the settings in use, saves them and tells the app to restyle itself.</summary>

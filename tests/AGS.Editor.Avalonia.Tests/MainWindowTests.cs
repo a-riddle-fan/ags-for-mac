@@ -42,6 +42,89 @@ namespace AGS.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void RecentProjectsPersistAndMenuCanBeCleared()
+        {
+            string settingsFile = EditorSettings.SettingsFile;
+            EditorSettings saved = EditorSettings.Current;
+            string isolatedSettings = Path.Combine(Path.GetTempPath(), "ags4mac-recent-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                EditorSettings.SettingsFile = isolatedSettings;
+                string missing = Path.Combine(_gameDir, "Game.agf");
+                EditorSettings.Current = new EditorSettings { RecentProjects = new List<string> { missing } };
+                var vm = new MainWindowViewModel();
+                var window = new MainWindow { DataContext = vm };
+                var fileMenu = NativeMenu.GetMenu(window).Items.OfType<NativeMenuItem>().Single(i => i.Header == "File").Menu;
+                var menu = fileMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Open Recent").Menu;
+                Assert.Equal(missing, ((NativeMenuItem)menu.Items[0]).Header);
+                Assert.Equal("Clear Menu", ((NativeMenuItem)menu.Items[2]).Header);
+                var recentItem = (NativeMenuItem)menu.Items[0];
+                recentItem.Command.Execute(recentItem.CommandParameter);
+                Assert.Contains("file not found", vm.OutputText);
+                Assert.Single(vm.RecentProjects);
+
+                var settingsWindow = new SettingsWindow();
+                settingsWindow.FindControl<RadioButton>("ClassicLook").IsChecked = true;
+                Assert.Equal(missing, Assert.Single(EditorSettings.Load().RecentProjects));
+
+                var clearItem = (NativeMenuItem)menu.Items[2];
+                clearItem.Command.Execute(clearItem.CommandParameter);
+                Assert.Empty(EditorSettings.Load().RecentProjects);
+                Assert.Equal("No Recent Projects", ((NativeMenuItem)Assert.Single(menu.Items)).Header);
+                Assert.False(((NativeMenuItem)menu.Items[0]).IsEnabled);
+            }
+            finally
+            {
+                EditorSettings.SettingsFile = settingsFile;
+                EditorSettings.Current = saved;
+                File.Delete(isolatedSettings);
+            }
+        }
+
+        [AvaloniaFact]
+        public void RecentProjectsTrackSuccessfulOpensAndRespectUnsavedChanges()
+        {
+            string settingsFile = EditorSettings.SettingsFile;
+            EditorSettings saved = EditorSettings.Current;
+            string isolatedSettings = Path.Combine(Path.GetTempPath(), "ags4mac-recent-" + Guid.NewGuid().ToString("N") + ".json");
+            string other = _gameDir + "-copy";
+            try
+            {
+                EditorSettings.SettingsFile = isolatedSettings;
+                EditorSettings.Current = new EditorSettings();
+                CopyDirectory(Path.Combine(RepoRoot(), "testdata", "Bernard-SP"), _gameDir);
+                CopyDirectory(_gameDir, other);
+                string first = Path.Combine(_gameDir, "Game.agf");
+                string second = Path.Combine(other, "Game.agf");
+                var vm = new MainWindowViewModel();
+                vm.OpenProject(Path.Combine(_gameDir, "missing.agf"));
+                Assert.Empty(vm.RecentProjects);
+                vm.OpenProject(first);
+                Assert.NotNull(vm.Project);
+                vm.OpenProject(second);
+                Assert.Equal(new[] { second, first }, vm.RecentProjects);
+                vm.IsModified = true;
+                vm.Confirm = (title, question) => false;
+                vm.OpenRecentProjectCommand.Execute(first);
+                Assert.Equal(second, vm.Project.GameFilePath);
+                Assert.Equal(new[] { second, first }, vm.RecentProjects);
+                vm.Confirm = (title, question) => true;
+                vm.OpenRecentProjectCommand.Execute(first);
+                Assert.Equal(new[] { first, second }, vm.RecentProjects);
+                Assert.Equal(vm.RecentProjects, EditorSettings.Load().RecentProjects);
+                Assert.Equal(vm.RecentProjects, new MainWindowViewModel().RecentProjects);
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(_originalCwd);
+                if (Directory.Exists(other)) Directory.Delete(other, true);
+                EditorSettings.SettingsFile = settingsFile;
+                EditorSettings.Current = saved;
+                File.Delete(isolatedSettings);
+            }
+        }
+
+        [AvaloniaFact]
         public void OpensReferenceGameAndRendersMainWindow()
         {
             string repo = RepoRoot();

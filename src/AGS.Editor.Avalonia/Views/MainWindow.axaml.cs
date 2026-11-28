@@ -11,6 +11,8 @@ namespace AGS.Editor.Avalonia.Views
 {
     public partial class MainWindow : Window
     {
+        private MainWindowViewModel _recentProjectsViewModel;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -24,6 +26,12 @@ namespace AGS.Editor.Avalonia.Views
         protected override void OnDataContextChanged(System.EventArgs e)
         {
             base.OnDataContextChanged(e);
+            if (_recentProjectsViewModel != null)
+                _recentProjectsViewModel.RecentProjects.CollectionChanged -= OnRecentProjectsChanged;
+            _recentProjectsViewModel = DataContext as MainWindowViewModel;
+            if (_recentProjectsViewModel != null)
+                _recentProjectsViewModel.RecentProjects.CollectionChanged += OnRecentProjectsChanged;
+            UpdateRecentProjectsMenu();
             if (DataContext is MainWindowViewModel vm)
             {
                 Tag = vm; // templates reach the view model through $parent[Window].Tag (also in floating windows)
@@ -37,6 +45,32 @@ namespace AGS.Editor.Avalonia.Views
                 vm.GetClipboardImage = GetClipboardImageAsync;
                 vm.BringToFront = () => { Activate(); Topmost = true; Topmost = false; };
             }
+        }
+
+        private void OnRecentProjectsChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => UpdateRecentProjectsMenu();
+
+        private void UpdateRecentProjectsMenu()
+        {
+            var fileMenu = NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>()
+                .FirstOrDefault(item => item.Header == "File")?.Menu;
+            var menu = fileMenu?.Items.OfType<NativeMenuItem>()
+                .FirstOrDefault(item => item.Header == "Open Recent")?.Menu;
+            if (menu == null) return;
+            menu.Items.Clear();
+            if (_recentProjectsViewModel == null || _recentProjectsViewModel.RecentProjects.Count == 0)
+            {
+                menu.Items.Add(new NativeMenuItem { Header = "No Recent Projects", IsEnabled = false });
+                return;
+            }
+
+            var vm = _recentProjectsViewModel;
+            foreach (string path in vm.RecentProjects)
+            {
+                menu.Items.Add(new NativeMenuItem { Header = path, Command = vm.OpenRecentProjectCommand, CommandParameter = path });
+            }
+            menu.Items.Add(new NativeMenuItemSeparator());
+            menu.Items.Add(new NativeMenuItem { Header = "Clear Menu", Command = vm.ClearRecentProjectsCommand });
         }
 
         private async Task CopyImageToClipboardAsync(AGS.Imaging.PixelImage image)

@@ -32,6 +32,7 @@ namespace AGS.Editor.Avalonia.Views
                 Appearance = choice == ClassicLook ? EditorAppearance.Classic : choice == MacLook ? EditorAppearance.Mac : current.Appearance,
                 Theme = choice == LightTheme ? EditorThemeMode.Light : choice == DarkTheme ? EditorThemeMode.Dark
                     : choice == SystemTheme ? EditorThemeMode.System : current.Theme,
+                RecentProjects = current.RecentProjects,
             }.Apply();
         }
     }
