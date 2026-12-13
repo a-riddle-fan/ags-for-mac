@@ -36,7 +36,38 @@ namespace AGS.Editor.Avalonia.Views
                 vm.CopyImageToClipboard = CopyImageToClipboardAsync;
                 vm.GetClipboardImage = GetClipboardImageAsync;
                 vm.BringToFront = () => { Activate(); Topmost = true; Topmost = false; };
+                vm.RecentProjectsChanged += () => RebuildOpenRecentMenu(vm);
+                RebuildOpenRecentMenu(vm);
             }
+        }
+
+        /// <summary>File → Open Recent: one item per remembered project (native menus have no item templates).</summary>
+        private void RebuildOpenRecentMenu(MainWindowViewModel vm)
+        {
+            // NativeMenuItems are no controls, so x:Name gives no field: find the item in the menu bar by its header
+            NativeMenuItem openRecent = NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>()
+                .SelectMany(top => top.Menu?.Items.OfType<NativeMenuItem>() ?? Enumerable.Empty<NativeMenuItem>())
+                .FirstOrDefault(i => i.Header == "Open Recent");
+            if (openRecent == null) return;
+            var menu = new NativeMenu();
+            var paths = vm.RecentProjects?.Paths ?? new List<string>();
+            foreach (string path in paths)
+            {
+                string file = path;
+                // "Game name — folder": the .agf is always called Game.agf, so the folder is what tells projects apart
+                string folder = System.IO.Path.GetDirectoryName(file);
+                var item = new NativeMenuItem($"{System.IO.Path.GetFileName(folder)} — {folder}");
+                item.Click += (s, e) => vm.OpenRecent(file);
+                menu.Add(item);
+            }
+            if (paths.Count == 0)
+                menu.Add(new NativeMenuItem("No Recent Projects") { IsEnabled = false });
+            else
+            {
+                menu.Add(new NativeMenuItemSeparator());
+                menu.Add(new NativeMenuItem("Clear Menu") { Command = vm.ClearRecentProjectsCommand });
+            }
+            openRecent.Menu = menu;
         }
 
         private async Task CopyImageToClipboardAsync(AGS.Imaging.PixelImage image)

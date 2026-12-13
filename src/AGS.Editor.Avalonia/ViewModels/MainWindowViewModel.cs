@@ -137,6 +137,22 @@ namespace AGS.Editor.Avalonia.ViewModels
         [NotifyCanExecuteChangedFor(nameof(BuildCommand), nameof(RunCommand))]
         private bool _isBuilding;
 
+        /// <summary>The File → Open Recent list; set by the app (null = not remembered, e.g. in tests).</summary>
+        public RecentProjects RecentProjects { get; set; }
+
+        /// <summary>Raised after a project was opened, so the view can rebuild the Open Recent menu.</summary>
+        public event Action RecentProjectsChanged;
+
+        /// <summary>File → Open Recent: asks before discarding unsaved changes, like a Finder open.</summary>
+        public void OpenRecent(string gameFile) => OpenProjectFromFinder(gameFile);
+
+        [RelayCommand]
+        private void ClearRecentProjects()
+        {
+            RecentProjects?.Clear();
+            RecentProjectsChanged?.Invoke();
+        }
+
         public void OpenProject(string gameFile)
         {
             try
@@ -160,6 +176,8 @@ namespace AGS.Editor.Avalonia.ViewModels
                 StartScriptWatcher(project.Directory);
                 AppendOutput($"Opened {gameFile} in {watch.ElapsedMilliseconds} ms");
                 StatusText = $"{game.Settings.GameName} — {project.Directory}";
+                RecentProjects?.Add(gameFile);
+                RecentProjectsChanged?.Invoke();
             }
             catch (Exception ex)
             {
@@ -279,7 +297,13 @@ namespace AGS.Editor.Avalonia.ViewModels
                 AppendOutput("[Error] The AGS engine was not found next to agsbuild.");
                 return;
             }
-            var psi = new ProcessStartInfo(engine) { UseShellExecute = false };
+            // Like the upstream editor's RunGameEXE(): start in the game's output directory, so the
+            // engine finds files it looks up relative to it (e.g. timidity.cfg and the GUS patches).
+            var psi = new ProcessStartInfo(engine)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(_lastBuiltGame),
+            };
             psi.ArgumentList.Add(_lastBuiltGame);
             Process.Start(psi);
             AppendOutput($"Running {_lastBuiltGame}");

@@ -63,7 +63,7 @@ namespace AGS.Editor.Avalonia
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                var viewModel = new MainWindowViewModel();
+                var viewModel = new MainWindowViewModel { RecentProjects = new AGS.Editor.RecentProjects(AGS.Editor.RecentProjects.DefaultFile) };
                 desktop.MainWindow = new MainWindow { DataContext = viewModel };
                 // ⌘Q: keep the panel arrangement (closing the window saves it as well)
                 desktop.ShutdownRequested += (s, e) => (desktop.MainWindow as MainWindow)?.SaveDockLayout();
