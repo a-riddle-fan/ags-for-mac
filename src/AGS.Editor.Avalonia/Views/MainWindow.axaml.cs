@@ -49,7 +49,10 @@ namespace AGS.Editor.Avalonia.Views
                 .SelectMany(top => top.Menu?.Items.OfType<NativeMenuItem>() ?? Enumerable.Empty<NativeMenuItem>())
                 .FirstOrDefault(i => i.Header == "Open Recent");
             if (openRecent == null) return;
-            var menu = new NativeMenu();
+            // fill the submenu declared in XAML: a replaced NativeMenu does not reach the macOS menu bar
+            NativeMenu menu = openRecent.Menu;
+            if (menu == null) return;
+            menu.Items.Clear();
             var paths = vm.RecentProjects?.Paths ?? new List<string>();
             foreach (string path in paths)
             {
@@ -69,7 +72,6 @@ namespace AGS.Editor.Avalonia.Views
                 menu.Add(new NativeMenuItemSeparator());
                 menu.Add(new NativeMenuItem("Clear Menu") { Command = vm.ClearRecentProjectsCommand });
             }
-            openRecent.Menu = menu;
         }
 
         private async Task CopyImageToClipboardAsync(AGS.Imaging.PixelImage image)
