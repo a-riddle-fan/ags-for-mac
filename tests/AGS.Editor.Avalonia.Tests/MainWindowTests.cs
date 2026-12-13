@@ -42,6 +42,52 @@ namespace AGS.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void OpenRecentMenuListsOpenedProjectsAndCanBeCleared()
+        {
+            string other = _gameDir + "-copy";
+            string list = Path.Combine(Path.GetTempPath(), "ags4mac-recent-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                CopyDirectory(Path.Combine(RepoRoot(), "testdata", "Bernard-SP"), _gameDir);
+                CopyDirectory(_gameDir, other);
+                string first = Path.Combine(_gameDir, "Game.agf"), second = Path.Combine(other, "Game.agf");
+                var vm = new MainWindowViewModel { RecentProjects = new RecentProjects(list) };
+                var window = new MainWindow { DataContext = vm };
+                var fileMenu = NativeMenu.GetMenu(window).Items.OfType<NativeMenuItem>().Single(i => i.Header == "File").Menu;
+                NativeMenu Recent() => fileMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Open Recent").Menu;
+
+                Assert.Equal("No Recent Projects", ((NativeMenuItem)Assert.Single(Recent().Items)).Header);
+
+                vm.OpenProject(first);
+                vm.OpenProject(second);
+                var items = Recent().Items.OfType<NativeMenuItem>().ToList();
+                Assert.Equal(new[] { second, first }, items.Take(2).Select(i => (string)i.CommandParameter));
+                Assert.Equal("Clear Menu", items.Last().Header);
+
+                // choosing an entry opens it (unsaved changes are asked about first)
+                vm.IsModified = true;
+                vm.Confirm = (title, question) => false;
+                items[1].Command.Execute(items[1].CommandParameter);
+                Assert.Equal(second, vm.Project.GameFilePath);
+                vm.Confirm = (title, question) => true;
+                items[1].Command.Execute(items[1].CommandParameter);
+                Assert.Equal(first, vm.Project.GameFilePath);
+                Assert.Equal(new[] { first, second }, Recent().Items.OfType<NativeMenuItem>().Take(2).Select(i => (string)i.CommandParameter));
+
+                var clear = Recent().Items.OfType<NativeMenuItem>().Last();
+                clear.Command.Execute(clear.CommandParameter);
+                Assert.Equal("No Recent Projects", ((NativeMenuItem)Assert.Single(Recent().Items)).Header);
+                Assert.Empty(new RecentProjects(list).Paths);
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(_originalCwd);
+                if (Directory.Exists(other)) Directory.Delete(other, true);
+                File.Delete(list);
+            }
+        }
+
+        [AvaloniaFact]
         public void OpensReferenceGameAndRendersMainWindow()
         {
             string repo = RepoRoot();

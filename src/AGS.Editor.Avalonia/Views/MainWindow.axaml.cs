@@ -56,9 +56,11 @@ namespace AGS.Editor.Avalonia.Views
                 string file = path;
                 // "Game name — folder": the .agf is always called Game.agf, so the folder is what tells projects apart
                 string folder = System.IO.Path.GetDirectoryName(file);
-                var item = new NativeMenuItem($"{System.IO.Path.GetFileName(folder)} — {folder}");
-                item.Click += (s, e) => vm.OpenRecent(file);
-                menu.Add(item);
+                menu.Add(new NativeMenuItem($"{System.IO.Path.GetFileName(folder)} — {folder}")
+                {
+                    Command = vm.OpenRecentProjectCommand,
+                    CommandParameter = file,
+                });
             }
             if (paths.Count == 0)
                 menu.Add(new NativeMenuItem("No Recent Projects") { IsEnabled = false });

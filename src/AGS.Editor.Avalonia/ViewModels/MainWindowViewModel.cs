@@ -144,7 +144,8 @@ namespace AGS.Editor.Avalonia.ViewModels
         public event Action RecentProjectsChanged;
 
         /// <summary>File → Open Recent: asks before discarding unsaved changes, like a Finder open.</summary>
-        public void OpenRecent(string gameFile) => OpenProjectFromFinder(gameFile);
+        [RelayCommand]
+        private void OpenRecentProject(string gameFile) => OpenProjectFromFinder(gameFile);
 
         [RelayCommand]
         private void ClearRecentProjects()
