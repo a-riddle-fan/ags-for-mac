@@ -1,0 +1,87 @@
+--- a/Tools/data/scriptgen.cpp	2026-12-24 14:56:00
++++ b/Tools/data/scriptgen.cpp	2026-12-24 14:56:00
+@@ -67,13 +67,13 @@
+     if (ents.size() == 0)
+     {
+         if (array_name)
+-            return String::FromFormat("import %s *%s[1];\n", type_name, array_name);
++            return String::FromFormat("import %s %s[1];\n", type_name, array_name);
+         return "";
+     }
+ 
+     String header;
+     if (array_name)
+-        header.AppendFmt("import %s *%s[%zu];\n",
++        header.AppendFmt("import %s %s[%zu];\n",
+             type_name, array_name, ents.size() + array_base);
+ 
+     for (const auto &ent : ents)
+@@ -83,7 +83,7 @@
+         String name = ent.ScriptName;
+         if (name.IsEmpty())
+             continue;
+-        header.AppendFmt("import %s *%s;\n", type_name, name.GetCStr());
++        header.AppendFmt("import %s %s;\n", type_name, name.GetCStr());
+     }
+     return header;
+ }
+@@ -152,11 +152,11 @@
+     if (guis.size() == 0)
+     {
+         // Declare a dummy array of 1 null pointer, prevent "undefined symbol" errors
+-        return "import readonly GUI *gui[1];\n";
++        return "import GUI gui[1];\n";
+     }
+ 
+     String header;
+-    header.AppendFmt("import readonly GUI *gui[%zu];\n", guis.size());
++    header.AppendFmt("import GUI gui[%zu];\n", guis.size());
+ 
+     String macro_name;
+     for (const auto &gui : guis)
+@@ -165,7 +165,7 @@
+         if (gui_name.IsEmpty())
+             continue;
+ 
+-        header.AppendFmt("import readonly GUI *%s;\n", gui_name.GetCStr());
++        header.AppendFmt("import GUI %s;\n", gui_name.GetCStr());
+ 
+         if (gui_name.GetAt(0) == 'g')
+         {
+@@ -180,7 +180,7 @@
+             if (obj_name.IsEmpty())
+                 continue;
+             const String &class_name = ent.TypeName;
+-            header.AppendFmt("import readonly %s *%s;\n", class_name.GetCStr(), obj_name.GetCStr());
++            header.AppendFmt("import %s %s;\n", class_name.GetCStr(), obj_name.GetCStr());
+         }
+     }
+     return header;
+@@ -191,23 +191,23 @@
+ {
+     String header;
+     // Audio clips
+-    header.Append(DeclareEntities(game.AudioClips, "readonly AudioClip"));
++    header.Append(DeclareEntities(game.AudioClips, "AudioClip"));
+     // Audio types
+     header.Append(DeclareEntitiesAsEnum(game.AudioTypes, "AudioType", "eDummyAudioType__"));
+     // Characters, each after its legacy macro, e.g. EGO for cEgo
+-    header.Append(DeclareEntities(game.Characters, "readonly Character", "character", 0, "c"));
++    header.Append(DeclareEntities(game.Characters, "Character", "character", 0, "c"));
+     // Cursors
+     header.Append(DeclareEntitiesAsEnum(game.Cursors, "CursorMode", "eDummyCursor__"));
+     // Dialogs
+     std::vector<EntityRef> dialogs; // TODO: look for better solution later
+     std::copy(game.Dialogs.begin(), game.Dialogs.end(), std::back_inserter(dialogs));
+-    header.Append(DeclareEntities(dialogs, "readonly Dialog", "dialog"));
++    header.Append(DeclareEntities(dialogs, "Dialog", "dialog"));
+     // Fonts
+     header.Append(DeclareEntitiesAsEnum(game.Fonts, "FontType", nullptr, "  eUndefinedFont = -2,  eNullFont = -1"));
+     // GUI
+     header.Append(DeclareGUI(game.GUI));
+     // Inventory items (array is 1-based)
+-    header.Append(DeclareEntities(game.Inventory, "readonly InventoryItem", "inventory", 1));
++    header.Append(DeclareEntities(game.Inventory, "InventoryItem", "inventory", 1));
+     // Views
+     header.Append(DeclareEntitiesAsMacros(game.Views));
+     return header;

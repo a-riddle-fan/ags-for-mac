@@ -84,6 +84,11 @@ function(agsn_apply_upstream_patch target patch_file)
     message(STATUS "ags4mac: applied ${patch_file}")
 endfunction()
 
+# agfexport declares game objects as "import readonly Button *gName;" (AGS 4 form) instead of "import Button gName;"
+# like the 3.x editor: games crash in game_start with "invalid handle".
+agsn_apply_upstream_patch(libtools "${CMAKE_CURRENT_SOURCE_DIR}/patches/0011-Tools-declare-script-objects-like-the-3x-editor.patch"
+    Tools/data/scriptgen.cpp)
+
 set(AGSN_CONSTANTS_OUT "${CMAKE_BINARY_DIR}/generated/agsn_constants.inc")
 include(cmake_generate_constants.cmake)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${AGS_ROOT}/Editor/AGS.Native/NativeMethods.cpp")

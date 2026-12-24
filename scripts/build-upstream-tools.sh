@@ -11,6 +11,7 @@ TARGETS=(agsbuild agf2dta agfexport agf2dlgasc crmpak spriteimport spritepak ags
 cmake -S "$ROOT/native" -B "$BUILD" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
     -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$ROOT/build/native"
 cmake --build "$BUILD" --target $TARGETS -j"$(sysctl -n hw.ncpu)"
 

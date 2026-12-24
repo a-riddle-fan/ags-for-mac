@@ -10,7 +10,7 @@ https://github.com/adventuregamestudio/ags as they are.
 
 | Patch | Bug | Impact upstream |
 |---|---|---|
-| None currently | — | — |
+| 0011 | `agfexport autoash` declares game objects as pointers (`import readonly Button *gName;`) since `585b27182`; the 3.x editor writes `import Button gName;` | Games built with `agsbuild` stop in `game_start` with "Error retrieving pointer: invalid handle" |
 
 `scripts/build-upstream-tools.sh` builds the tools and the engine from that same project.
 

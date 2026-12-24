@@ -121,6 +121,43 @@ namespace AGS.Editor.Core.Tests
             }
         }
 
+        /// <summary>The compiled scripts must also run: game_start gets past AdjustLanguage(), which uses GUI controls.</summary>
+        [Fact]
+        public void BuiltGameRunsThroughGameStart()
+        {
+            CopyDirectory(ReferenceGame.Directory, _gameDir);
+            KnownBuildTargets.RegisterAll();
+            string agf = Path.Combine(_gameDir, "Game.agf");
+            GameProject.Load(agf, new ConsoleEditorHost(TextWriter.Null));
+            AgsBuildToolchain toolchain = AgsBuildToolchain.Locate(searchFrom: AppContext.BaseDirectory);
+            BuildResult build = toolchain.Build(agf);
+            Assert.True(build.Succeeded, ReferenceGame.BuildFailure(build));
+
+            Environment.SetEnvironmentVariable("SDL_VIDEODRIVER", "dummy");
+            Environment.SetEnvironmentVariable("SDL_AUDIODRIVER", "dummy");
+            using var debugger = new EngineDebugger(Path.Combine(toolchain.ToolsDirectory, "ags"),
+                Path.Combine(_gameDir, "Compiled", "Data", "Bernard-SP.ags"));
+            var breaks = new System.Collections.Concurrent.BlockingCollection<DebugCallStack>();
+            var exited = new System.Threading.ManualResetEventSlim();
+            debugger.BreakAtLocation += stack => breaks.Add(stack);
+            debugger.Exited += () => exited.Set();
+            try
+            {
+                // game_start: the line after "AdjustLanguage();"
+                debugger.Start(new[] { ("GlobalScript.asc", 1625) });
+                Assert.True(breaks.TryTake(out DebugCallStack hit, 20000), "no break; did the game stop with a script error?");
+                Assert.Null(hit.ErrorMessage);
+                Assert.Equal(("GlobalScript.asc", 1625), (hit.Lines[0].ScriptName, hit.Lines[0].LineNumber));
+                debugger.Stop();
+                Assert.True(exited.Wait(15000), "the engine did not exit");
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("SDL_VIDEODRIVER", null);
+                Environment.SetEnvironmentVariable("SDL_AUDIODRIVER", null);
+            }
+        }
+
         [Fact]
         public void ParsesEngineCallStacks()
         {
